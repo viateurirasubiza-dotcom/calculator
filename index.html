@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Galaxy Neon Calculator</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: black;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: -2;
+    }
+
+    /* SCREEN SHAKE */
+    .shake {
+      animation: shake 0.25s linear;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(0,0); }
+      25% { transform: translate(5px,-5px); }
+      50% { transform: translate(-5px,5px); }
+      75% { transform: translate(5px,5px); }
+      100% { transform: translate(0,0); }
+    }
+
+    #calculator {
+      padding: 20px;
+      border-radius: 15px;
+      border: 2px solid #0ff;
+      box-shadow: 0 0 20px #0ff, 0 0 50px #ff00ff;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(10px);
+      text-align: center;
+      position: relative;
+    }
+
+    #display {
+      width: 90%;
+      height: 45px;
+      font-size: 20px;
+      margin-bottom: 10px;
+      text-align: right;
+      background: black;
+      color: #0ff;
+      border: none;
+      box-shadow: 0 0 10px #0ff;
+      padding: 5px;
+    }
+
+    button {
+      width: 60px;
+      height: 55px;
+      margin: 5px;
+      font-size: 18px;
+      background: black;
+      color: white;
+      border: 1px solid #0ff;
+      box-shadow: 0 0 8px #0ff;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #0ff;
+      color: black;
+    }
+
+    @media(max-width:500px){
+      button{
+        width:45px;
+        height:45px;
+      }
+    }
+
+    /* EXPLOSION */
+    .explode {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #0ff;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #ff00ff;
+      animation: boom 0.6s linear forwards;
+    }
+
+    @keyframes boom {
+      to {
+        transform: translate(var(--x), var(--y)) scale(0);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="calculator">
+  <input id="display" disabled>
+
+  <br>
+
+  <button onclick="press('1')">1</button>
+  <button onclick="press('2')">2</button>
+  <button onclick="press('3')">3</button>
+  <button onclick="press('+')">+</button>
+
+  <br>
+
+  <button onclick="press('4')">4</button>
+  <button onclick="press('5')">5</button>
+  <button onclick="press('6')">6</button>
+  <button onclick="press('-')">-</button>
+
+  <br>
+
+  <button onclick="press('7')">7</button>
+  <button onclick="press('8')">8</button>
+  <button onclick="press('9')">9</button>
+  <button onclick="press('*')">*</button>
+
+  <br>
+
+  <button onclick="press('0')">0</button>
+  <button onclick="explode()">=</button>
+  <button onclick="clearDisplay()">C</button>
+  <button onclick="press('/')">/</button>
+</div>
+
+<script>
+let display = document.getElementById("display");
+let calc = document.getElementById("calculator");
+
+function press(v){
+  display.value += v;
+}
+
+function clearDisplay(){
+  display.value = "";
+}
+
+function calculate(){
+  try {
+    display.value = eval(display.value);
+  } catch {
+    display.value = "Error";
+  }
+}
+
+// ======================
+// SCREEN SHAKE + EXPLOSION
+// ======================
+function explode(){
+  calculate();
+
+  // shake effect
+  calc.classList.add("shake");
+  setTimeout(()=>calc.classList.remove("shake"),250);
+
+  // explosion particles
+  for(let i=0;i<30;i++){
+    let p = document.createElement("div");
+    p.className = "explode";
+
+    let angle = Math.random()*2*Math.PI;
+    let dist = Math.random()*150;
+
+    p.style.left = "50%";
+    p.style.top = "50%";
+
+    p.style.setProperty("--x", Math.cos(angle)*dist + "px");
+    p.style.setProperty("--y", Math.sin(angle)*dist + "px");
+
+    document.body.appendChild(p);
+
+    setTimeout(()=>p.remove(),600);
+  }
+}
+
+// ======================
+// ORBITING GALAXY BACKGROUND
+// ======================
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let stars = [];
+
+class Star {
+  constructor(angle, radius, speed, size){
+    this.angle = angle;
+    this.radius = radius;
+    this.speed = speed;
+    this.size = size;
+    this.centerX = canvas.width/2;
+    this.centerY = canvas.height/2;
+  }
+
+  update(){
+    this.angle += this.speed;
+
+    this.x = this.centerX + Math.cos(this.angle) * this.radius;
+    this.y = this.centerY + Math.sin(this.angle) * this.radius;
+  }
+
+  draw(){
+    ctx.beginPath();
+    ctx.fillStyle = "#0ff";
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#ff00ff";
+    ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function initGalaxy(){
+  stars = [];
+  for(let i=0;i<200;i++){
+    stars.push(
+      new Star(
+        Math.random()*Math.PI*2,
+        Math.random()*300 + 50,
+        Math.random()*0.02,
+        Math.random()*2 + 0.5
+      )
+    );
+  }
+}
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  for(let s of stars){
+    s.update();
+    s.draw();
+  }
+
+  requestAnimationFrame(animate);
+}
+
+initGalaxy();
+animate();
+
+window.addEventListener("resize",()=>{
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  initGalaxy();
+});
+</script>
+
+</body>
+</html>
